@@ -1,3 +1,9 @@
+## [1.2.0-dev.34](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.33...v1.2.0-dev.34) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* resolve host Activity via View.getContext() so live hold and quality picker work ([7cef13b](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/7cef13bbaadc72205d373c14d3efe1be2fdd6d92))
+
 ## [1.2.0-dev.33](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.32...v1.2.0-dev.33) (2026-11-27)
 
 ### 🐛 Bug Fixes
