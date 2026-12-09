@@ -44,14 +44,20 @@ public final class LiveQualityPicker {
 
     /** Patch-injected entry point of LivePlaybackControllerView.onClickQualityFrame(). */
     public static boolean open(Object liveView) {
+        Log.i(TAG, "open: quality button tapped, view=" + liveView.getClass().getSimpleName());
         final Activity host = findActivity(liveView);
-        if (host == null || host.isFinishing() || host.isDestroyed()) return false;
+        if (host == null || host.isFinishing() || host.isDestroyed()) {
+            Log.i(TAG, "open: no usable host activity, falling back to stock sheet");
+            return false;
+        }
         try {
             final Object sdk = member(liveView, "mPlayBackController");
             if (sdk == null) {
+                Log.i(TAG, "open: mPlayBackController is null, falling back to stock sheet");
                 // Player not attached yet: keep TVer's stock sheet.
                 return false;
             }
+            Log.i(TAG, "open: controller=" + sdk.getClass().getSimpleName());
 
             final ArrayList<Choice> choices = new ArrayList<>();
             final Object[] activeSdk = new Object[1];
@@ -107,6 +113,7 @@ public final class LiveQualityPicker {
                     if (currentSdk != null) {
                         List<Choice> available = enumerate(currentSdk);
                         if (!available.isEmpty()) {
+                            Log.i(TAG, "tracks ready: " + available.size() + " renditions");
                             activeSdk[0] = currentSdk;
                             choices.clear();
                             choices.addAll(available);
@@ -157,7 +164,11 @@ public final class LiveQualityPicker {
 
     private static List<Choice> enumerate(Object sdk) throws Exception {
         Object[] renderers = (Object[]) call(sdk, "getSwitchableTracks");
-        if (renderers == null) return Collections.emptyList();
+        if (renderers == null) {
+            Log.i(TAG, "enumerate: getSwitchableTracks returned null");
+            return Collections.emptyList();
+        }
+        Log.i(TAG, "enumerate: renderers=" + renderers.length);
         // A rendition may appear in more than one adaptive group; display one
         // item per vertical resolution and select the highest bitrate variant.
         Map<Integer, Choice> byHeight = new TreeMap<>(Collections.reverseOrder());
@@ -181,6 +192,7 @@ public final class LiveQualityPicker {
                 }
             }
         }
+        Log.i(TAG, "enumerate: choices=" + byHeight.size());
         return new ArrayList<>(byHeight.values());
     }
 
@@ -250,7 +262,16 @@ public final class LiveQualityPicker {
 
     private static Activity findActivity(Object view) {
         try {
-            Context context = (Context) view;
+            Context context;
+            if (view instanceof Context) {
+                context = (Context) view;
+            } else {
+                // A View is NOT a Context (View extends Object); reach the
+                // host through getContext(). Casting the view directly
+                // always threw ClassCastException, which silently fell back
+                // to TVer's stock quality sheet.
+                context = (Context) view.getClass().getMethod("getContext").invoke(view);
+            }
             while (!(context instanceof Activity)) {
                 if (!(context instanceof ContextWrapper)) {
                     return null;
@@ -258,7 +279,8 @@ public final class LiveQualityPicker {
                 context = ((ContextWrapper) context).getBaseContext();
             }
             return (Activity) context;
-        } catch (ClassCastException error) {
+        } catch (Exception error) {
+            Log.w(TAG, "findActivity failed: " + error);
             return null;
         }
     }

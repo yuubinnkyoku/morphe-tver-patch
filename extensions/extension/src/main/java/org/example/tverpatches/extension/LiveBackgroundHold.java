@@ -74,7 +74,16 @@ public final class LiveBackgroundHold {
 
     private static Activity findActivity(Object view) {
         try {
-            Context context = (Context) view;
+            Context context;
+            if (view instanceof Context) {
+                context = (Context) view;
+            } else {
+                // A View is NOT a Context (View extends Object); reach the
+                // host through getContext(). Casting the view directly
+                // always threw ClassCastException, which silently disabled
+                // the whole hold feature.
+                context = (Context) view.getClass().getMethod("getContext").invoke(view);
+            }
             while (!(context instanceof Activity)) {
                 if (!(context instanceof ContextWrapper)) {
                     return null;
@@ -82,7 +91,8 @@ public final class LiveBackgroundHold {
                 context = ((ContextWrapper) context).getBaseContext();
             }
             return (Activity) context;
-        } catch (ClassCastException error) {
+        } catch (Exception error) {
+            Log.w(TAG, "findActivity failed: " + error);
             return null;
         }
     }
