@@ -10,6 +10,13 @@
 ### 🐛 Bug Fixes
 
 * base live background hold on lifecycle state to stop in-app double playback ([dacfb82](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/dacfb82b718d46599d7daa3ade9c3752401bf4d5))
+* reflect lifecycle once per live hold decision ([fb29149](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/fb29149539b5239321f8b85662c550aaf8811f53))
+
+## [1.2.0-dev.35](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.34...v1.2.0-dev.35) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* base live background hold on lifecycle state to stop in-app double playback ([dacfb82](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/dacfb82b718d46599d7daa3ade9c3752401bf4d5))
 
 ## [1.2.0-dev.34](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.33...v1.2.0-dev.34) (2026-12-09)
 
