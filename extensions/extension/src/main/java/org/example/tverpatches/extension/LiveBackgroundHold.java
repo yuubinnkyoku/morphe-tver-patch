@@ -67,24 +67,24 @@ public final class LiveBackgroundHold {
         boolean pip = activity.isInPictureInPictureMode();
         long now = SystemClock.elapsedRealtime();
         boolean pipEntering = pipRequestedAt > 0 && now - pipRequestedAt < PIP_REQUEST_WINDOW_MS;
-        boolean activityResumed = isLifecycleResumed(activity);
+        // Reflect the lifecycle once per decision; the log shows the raw
+        // state (a reflection failure also logs a warning and reads RESUMED,
+        // which keeps stock behavior as the fail-safe).
+        String state = lifecycleStateName(activity);
+        boolean activityResumed = "RESUMED".equals(state);
         boolean hold = pip || pipEntering || !activityResumed;
         Log.i(TAG, "shouldHold=" + hold + " pip=" + pip + " pipEntering=" + pipEntering
                 + " activityResumed=" + activityResumed
-                + " state=" + lifecycleStateName(activity)
+                + " state=" + state
                 + " activity=" + activity.getClass().getSimpleName());
         return hold;
     }
 
     /**
-     * True while the Activity's androidx lifecycle state is RESUMED. On any
-     * reflection failure, assume resumed: the caller then keeps stock
-     * behavior (fail-safe, same as no patch).
+     * The Activity's androidx lifecycle state name. On any reflection
+     * failure, report RESUMED (with a warning log): the caller then keeps
+     * stock behavior (fail-safe, same as no patch).
      */
-    private static boolean isLifecycleResumed(Activity activity) {
-        return "RESUMED".equals(lifecycleStateName(activity));
-    }
-
     private static String lifecycleStateName(Activity activity) {
         try {
             Object lifecycle = activity.getClass()
