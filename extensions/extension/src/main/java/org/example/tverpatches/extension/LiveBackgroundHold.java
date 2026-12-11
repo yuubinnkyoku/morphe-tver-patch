@@ -1,17 +1,11 @@
 package org.example.tverpatches.extension;
 
 import android.app.Activity;
-import android.app.Application;
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
-
-import java.util.Collections;
-import java.util.Set;
-import java.util.WeakHashMap;
 
 /**
  * Decides whether a live player's toBackground() should be skipped so the
@@ -19,17 +13,19 @@ import java.util.WeakHashMap;
  * foreground; in-app navigation (fragment switches inside a resumed
  * Activity) keeps TVer's stock pause-and-release behavior.
  *
- * Uses reflection sparingly: the extension is compiled independently from
- * the proprietary TVer APK, while the patch injects it into that APK.
+ * The decision is based on the host Activity's androidx lifecycle state,
+ * not on a tracked set of resumed activities: lazy tracker registration
+ * missed the already-resumed host, so the set was permanently empty and
+ * in-app navigation kept holding (the "matryoshka" double-playback bug).
+ *
+ * Uses reflection deliberately: the extension is compiled independently
+ * from the proprietary TVer APK, while the patch injects it into that APK.
  */
 public final class LiveBackgroundHold {
     private static final String TAG = "MorpheLiveHold";
     /** How long after a PiP request the entry pause is treated as "leaving". */
     private static final long PIP_REQUEST_WINDOW_MS = 3000L;
-    private static volatile boolean tracked;
     private static volatile long pipRequestedAt; // SystemClock.elapsedRealtime
-    private static final Set<Activity> RESUMED =
-            Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Activity, Boolean>()));
 
     private LiveBackgroundHold() {}
 
@@ -49,6 +45,14 @@ public final class LiveBackgroundHold {
      * Patch-injected entry point of LivePlaybackControllerView.toBackground().
      * Returns true only when the whole app is going to the background
      * (Home gesture, recents, or entering picture-in-picture).
+     *
+     * On API 29+, androidx dispatches the Activity's ON_PAUSE from
+     * onActivityPrePaused, which runs before any fragment's onPause
+     * observer. So when this is called from a fragment pause:
+     *  - in-app navigation: the host Activity never paused, its state is
+     *    still RESUMED -> do not hold (stock stops the old stream);
+     *  - Home/PiP/recents: ON_PAUSE was dispatched first, the state is
+     *    STARTED or lower -> hold.
      */
     public static boolean shouldHold(Object view) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -60,16 +64,38 @@ public final class LiveBackgroundHold {
             Log.i(TAG, "shouldHold=false (no activity)");
             return false;
         }
-        ensureTracked(activity);
         boolean pip = activity.isInPictureInPictureMode();
         long now = SystemClock.elapsedRealtime();
         boolean pipEntering = pipRequestedAt > 0 && now - pipRequestedAt < PIP_REQUEST_WINDOW_MS;
-        boolean resumedEmpty = RESUMED.isEmpty();
-        boolean hold = pip || pipEntering || resumedEmpty;
+        boolean activityResumed = isLifecycleResumed(activity);
+        boolean hold = pip || pipEntering || !activityResumed;
         Log.i(TAG, "shouldHold=" + hold + " pip=" + pip + " pipEntering=" + pipEntering
-                + " resumedEmpty=" + resumedEmpty
+                + " activityResumed=" + activityResumed
+                + " state=" + lifecycleStateName(activity)
                 + " activity=" + activity.getClass().getSimpleName());
         return hold;
+    }
+
+    /**
+     * True while the Activity's androidx lifecycle state is RESUMED. On any
+     * reflection failure, assume resumed: the caller then keeps stock
+     * behavior (fail-safe, same as no patch).
+     */
+    private static boolean isLifecycleResumed(Activity activity) {
+        return "RESUMED".equals(lifecycleStateName(activity));
+    }
+
+    private static String lifecycleStateName(Activity activity) {
+        try {
+            Object lifecycle = activity.getClass()
+                    .getMethod("getLifecycle").invoke(activity);
+            Object state = lifecycle.getClass()
+                    .getMethod("getCurrentState").invoke(lifecycle);
+            return String.valueOf(state);
+        } catch (Exception error) {
+            Log.w(TAG, "lifecycle state unavailable: " + error);
+            return "RESUMED";
+        }
     }
 
     private static Activity findActivity(Object view) {
@@ -94,54 +120,6 @@ public final class LiveBackgroundHold {
         } catch (Exception error) {
             Log.w(TAG, "findActivity failed: " + error);
             return null;
-        }
-    }
-
-    private static void ensureTracked(Activity activity) {
-        if (tracked) {
-            return;
-        }
-        synchronized (LiveBackgroundHold.class) {
-            if (tracked) {
-                return;
-            }
-            Application app = activity.getApplication();
-            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-                @Override
-                public void onActivityCreated(Activity a, Bundle savedInstanceState) {}
-
-                @Override
-                public void onActivityStarted(Activity a) {}
-
-                @Override
-                public void onActivityResumed(Activity a) {
-                    RESUMED.add(a);
-                }
-
-                @Override
-                public void onActivityPaused(Activity a) {}
-
-                @Override
-                public void onActivityStopped(Activity a) {
-                    RESUMED.remove(a);
-                }
-
-                @Override
-                public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
-
-                @Override
-                public void onActivityDestroyed(Activity a) {
-                    RESUMED.remove(a);
-                }
-
-                @Override
-                public void onActivityPrePaused(Activity a) {
-                    // Fires before onPause dispatch, so it precedes the
-                    // live view's onPause observer that calls toBackground().
-                    RESUMED.remove(a);
-                }
-            });
-            tracked = true;
         }
     }
 }
