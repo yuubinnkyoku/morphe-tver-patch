@@ -16,6 +16,12 @@ val tverAdsPatch = bytecodePatch(
     compatibleWith("jp.hamitv.hamiand1"("7.2.1", "7.4.1"))
 
     execute {
+        // TVer 7.8.0 removed the tverplayer ad classes this patch hooks;
+        // skip cleanly (stock ads) until VOD ad handling is redesigned.
+        if (mutableClassDefByOrNull("Ljp/play/tverplayer/player/ads/DefaultAdScheduler;") == null) {
+            return@execute
+        }
+
         fun patch(className: String, name: String, smali: String) {
             val cls = mutableClassDefBy(classDefBy(className))
             val method = cls.methods.single { it.name == name }

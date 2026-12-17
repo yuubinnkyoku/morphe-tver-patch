@@ -46,6 +46,14 @@ val tverBackGesturePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // TVer 7.8.0 renamed androidx.activity's OnBackPressedDispatcher
+        // (R8), so the back-gesture funnel no longer resolves by name; skip
+        // cleanly until the patch is redesigned for 7.8.0 (stock back
+        // behavior).
+        if (mutableClassDefByOrNull("Landroidx/activity/OnBackPressedDispatcher;") == null) {
+            return@execute
+        }
+
         // The single funnel of every back gesture. androidx keeps the class
         // name (the bundle also hooks androidx.media3 and Compose classes by
         // their framework names), and the method has at least one local

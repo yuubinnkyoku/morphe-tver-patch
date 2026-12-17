@@ -21,6 +21,16 @@ val tverNicoCommentOverlayPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // TVer 7.8.0 renamed the media3 frame-release helper and the whole
+        // episode video surface this prototype hooks; skip cleanly until
+        // the overlay is redesigned for 7.8.0.
+        if (mutableClassDefByOrNull(
+                "Landroidx/media3/exoplayer/video/VideoFrameReleaseHelper;"
+            ) == null
+        ) {
+            return@execute
+        }
+
         val surfaceType = "Ljp/hamitv/hamiand1/feature/episode/ui/screen/video/EpisodePersistentPlayerSurfaceKt;"
         val holderType = "Ljp/hamitv/hamiand1/feature/episode/ui/screen/video/EpisodeVideoLayerHolder;"
         val hostType = "Ljp/hamitv/hamiand1/feature/episode/ui/screen/video/EpisodePersistentPlayerHostView;"

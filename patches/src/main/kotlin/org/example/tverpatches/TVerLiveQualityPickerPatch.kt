@@ -36,7 +36,9 @@ val tverLiveQualityPickerPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        val cls = mutableClassDefBy(classDefBy(LIVE_VIEW))
+        // TVer 7.8.0 renamed the legacy live controller (i1); skip cleanly
+        // until the live picker is redesigned for 7.8.0.
+        val cls = mutableClassDefByOrNull(LIVE_VIEW) ?: return@execute
         val qualityMethod = cls.methods.firstOrNull {
             it.name == "onClickQualityFrame" &&
                 it.parameterTypes.size == 1 &&

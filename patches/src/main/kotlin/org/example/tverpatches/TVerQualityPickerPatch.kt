@@ -44,6 +44,10 @@ val tverQualityPickerPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // TVer 7.8.0 removed the Compose player state this patch hooks;
+        // skip cleanly until the picker is redesigned for 7.8.0.
+        if (mutableClassDefByOrNull(PLAYER_UI_STATE) == null) return@execute
+
         // Existing '画質' button -> PlayerUiState.openQualityPicker().
         // Do not replace the Compose layout itself; use the host Activity to
         // present a native single-choice list. The bridge returns false when

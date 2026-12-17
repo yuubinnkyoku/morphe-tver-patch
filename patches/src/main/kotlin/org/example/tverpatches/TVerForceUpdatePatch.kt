@@ -27,6 +27,12 @@ val tverForceUpdatePatch = bytecodePatch(
     compatibleWith("jp.hamitv.hamiand1"("7.2.1", "7.4.1"))
 
     execute {
+        // TVer 7.8.0 removed ForceUpdateUtil (the splash gate changed);
+        // skip cleanly until the new gate is located.
+        if (mutableClassDefByOrNull("Ljp/hamitv/hamiand1/tver/util/ForceUpdateUtil;") == null) {
+            return@execute
+        }
+
         val cls = mutableClassDefBy(classDefBy("Ljp/hamitv/hamiand1/tver/util/ForceUpdateUtil;"))
         val method = cls.methods.single { it.name == "shouldForceUpdate" }
         requireNotNull(method.implementation)
