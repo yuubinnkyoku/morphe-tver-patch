@@ -27,15 +27,27 @@ private val videoFragments = listOf(
     "Ljp/hamitv/hamiand1/tver/ui/olympic/widget/OlympicLiveJapanesePlayerFragment;",
 )
 
-/** Opt the video-hosting activities in to Android's system PiP mode. */
+/**
+ * Opt the video-hosting activities in to Android's system PiP mode.
+ *
+ * TVer 7.2.1/7.4.1 host video in MainActivity and the Olympic video
+ * activity; 7.8.0 dropped the Olympic activity entirely, so MainActivity
+ * is the only required host there. The stock manifest never sets
+ * supportsPictureInPicture, so opting MainActivity in enables the manual
+ * Recents PiP button on every supported version.
+ */
 @Suppress("unused")
 val tverPipManifestPatch = resourcePatch {
-    compatibleWith("jp.hamitv.hamiand1"("7.2.1", "7.4.1"))
+    compatibleWith("jp.hamitv.hamiand1"("7.2.1", "7.4.1", "7.8.0"))
 
     execute {
         val activityNames = setOf(
             "jp.hamitv.hamiand1.tver.ui.activities.MainActivity",
             "jp.hamitv.hamiand1.tver.ui.olympic.activity.OlympicVideoActivity",
+        )
+        // 7.8.0 removed the Olympic activity; MainActivity must always exist.
+        val requiredActivities = setOf(
+            "jp.hamitv.hamiand1.tver.ui.activities.MainActivity",
         )
         document("AndroidManifest.xml").use { doc ->
             // Morphe's binary-XML document uses prefixed attribute names.
@@ -59,8 +71,8 @@ val tverPipManifestPatch = resourcePatch {
                 element.setAttribute("android:resizeableActivity", "true")
                 found += fullName
             }
-            check(found == activityNames) {
-                "PiP activity mismatch: missing=${activityNames - found}, present=$available"
+            check(found.containsAll(requiredActivities)) {
+                "PiP activity mismatch: missing=${requiredActivities - found}, present=$available"
             }
         }
     }
@@ -81,6 +93,20 @@ val tverPipPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // TVer 7.8.0 removed EpisodePlaybackCoordinator and the Hilt_* activity
+        // base classes every auto-enter hook below builds on, and renamed the
+        // legacy live controller (LivePlaybackControllerView -> i1). There is
+        // nothing safe to hook yet, so skip cleanly instead of failing; the
+        // manifest patch still opts MainActivity into system PiP, which makes
+        // the manual Recents PiP button work while TVerLiveBackgroundPatch
+        // keeps playback running.
+        if (mutableClassDefByOrNull(
+                "Ljp/hamitv/hamiand1/feature/episode/playback/EpisodePlaybackCoordinator;"
+            ) == null
+        ) {
+            return@execute
+        }
+
         fun markFragment(descriptor: String, lifecycleName: String, visible: Boolean) {
             val cls = mutableClassDefBy(classDefBy(descriptor))
             val method = cls.methods.single { it.name == lifecycleName }
