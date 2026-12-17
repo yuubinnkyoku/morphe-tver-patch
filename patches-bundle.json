@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T00:14:19",
-  "description": "## [1.2.0-dev.36](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.35...v1.2.0-dev.36) (2026-12-17)\n\n### ✨ New Features\n\n* **tver:** add BackGesture runtime bridge for the back gesture patch ([f6e3e10](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/f6e3e103704275c19e7a5c37740086d06efbaac4))\n* **tver:** leave fullscreen instead of the player on back gesture ([b6c18e4](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/b6c18e4a5c62f50b63fe3f1c464139166b1061ee))",
-  "download_url": "https://github.com/yuubinnkyoku/morphe-tver-patch/releases/download/v1.2.0-dev.36/patches-1.2.0-dev.36.mpp",
+  "created_at": "2026-12-17T12:37:20",
+  "description": "## [1.2.0-dev.37](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.36...v1.2.0-dev.37) (2026-12-17)\n\n### ✨ New Features\n\n* **tver:** support TVer 7.8.0 live patches ([8fc5e6b](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/8fc5e6b9db4f2c2983d2e93f8e4a760233802f34))",
+  "download_url": "https://github.com/yuubinnkyoku/morphe-tver-patch/releases/download/v1.2.0-dev.37/patches-1.2.0-dev.37.mpp",
   "signature_download_url": "",
-  "version": "1.2.0-dev.36"
+  "version": "1.2.0-dev.37"
 }

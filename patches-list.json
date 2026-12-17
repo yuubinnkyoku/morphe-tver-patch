@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0-dev.36",
+  "version": "1.2.0-dev.37",
   "patches": [
     {
       "name": "TVer: Android system PiP (7.2.1/7.4.1)",
@@ -102,7 +102,7 @@
       "options": []
     },
     {
-      "name": "TVer: keep live playback in background (7.2.1/7.4.1)",
+      "name": "TVer: keep live playback in background (7.2.1/7.4.1/7.8.0)",
       "description": "Live/DVR streams keep playing (audio, and video via PiP) when the app itself is backgrounded, e.g. Home gesture, while in-app navigation and modal sheets pause/release them as in the stock app.",
       "default": true,
       "category": null,
@@ -128,6 +128,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "7.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -135,7 +142,7 @@
       "options": []
     },
     {
-      "name": "TVer: live pre-roll and companion ad suppression (7.2.1/7.4.1)",
+      "name": "TVer: live pre-roll and companion ad suppression (7.2.1/7.4.1/7.8.0)",
       "description": "Skip the client-side pre-roll ad on live/DVR starts and never hand companion ads to the live overlay. SSAI mid-rolls stitched into the stream are out of scope.",
       "default": true,
       "category": null,
@@ -157,6 +164,13 @@
             },
             {
               "version": "7.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -201,7 +215,7 @@
       "options": []
     },
     {
-      "name": "TVer: live stream 1080p ceiling (7.2.1/7.4.1)",
+      "name": "TVer: live stream 1080p ceiling (7.2.1/7.4.1/7.8.0)",
       "description": "Raise the realtime-live and DVR AUTO/HIGH max video size from 720p (1280x720) to 1080p (1920x1080). MEDIUM/LOW stay unchanged, and playback falls back to the best rendition the broadcaster actually publishes.",
       "default": true,
       "category": null,
@@ -223,6 +237,13 @@
             },
             {
               "version": "7.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

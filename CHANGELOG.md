@@ -1,3 +1,9 @@
+## [1.2.0-dev.37](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.36...v1.2.0-dev.37) (2026-12-17)
+
+### ✨ New Features
+
+* **tver:** support TVer 7.8.0 live patches ([8fc5e6b](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/8fc5e6b9db4f2c2983d2e93f8e4a760233802f34))
+
 ## [1.2.0-dev.36](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.35...v1.2.0-dev.36) (2026-12-17)
 
 ### ✨ New Features
