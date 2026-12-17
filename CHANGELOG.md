@@ -1,3 +1,10 @@
+## [1.2.0-dev.36](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.35...v1.2.0-dev.36) (2026-12-17)
+
+### ✨ New Features
+
+* **tver:** add BackGesture runtime bridge for the back gesture patch ([f6e3e10](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/f6e3e103704275c19e7a5c37740086d06efbaac4))
+* **tver:** leave fullscreen instead of the player on back gesture ([b6c18e4](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/b6c18e4a5c62f50b63fe3f1c464139166b1061ee))
+
 ## [1.2.0-dev.35](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.34...v1.2.0-dev.35) (2026-12-11)
 
 ### 🐛 Bug Fixes
