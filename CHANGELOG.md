@@ -1,3 +1,9 @@
+## [1.2.0-dev.38](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.37...v1.2.0-dev.38) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **tver:** let PiP manifest patch opt 7.8.0 MainActivity in and skip PiP hooks ([10e0872](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/10e087217440061b4919f18f0d60ab6f14607127))
+
 ## [1.2.0-dev.37](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.36...v1.2.0-dev.37) (2026-12-17)
 
 ### ✨ New Features
