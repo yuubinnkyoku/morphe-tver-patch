@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T13:12:52",
-  "description": "## [1.2.0-dev.38](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.37...v1.2.0-dev.38) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **tver:** let PiP manifest patch opt 7.8.0 MainActivity in and skip PiP hooks ([10e0872](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/10e087217440061b4919f18f0d60ab6f14607127))",
-  "download_url": "https://github.com/yuubinnkyoku/morphe-tver-patch/releases/download/v1.2.0-dev.38/patches-1.2.0-dev.38.mpp",
+  "created_at": "2026-12-17T13:22:07",
+  "description": "## [1.2.0-dev.39](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.38...v1.2.0-dev.39) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **tver:** self-skip 7.2.1-only patches on TVer 7.8.0 ([0704875](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/07048759cf2114d2f71265fa98bfde32537e48c1))",
+  "download_url": "https://github.com/yuubinnkyoku/morphe-tver-patch/releases/download/v1.2.0-dev.39/patches-1.2.0-dev.39.mpp",
   "signature_download_url": "",
-  "version": "1.2.0-dev.38"
+  "version": "1.2.0-dev.39"
 }

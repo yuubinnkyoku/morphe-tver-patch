@@ -1,3 +1,9 @@
+## [1.2.0-dev.39](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.38...v1.2.0-dev.39) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **tver:** self-skip 7.2.1-only patches on TVer 7.8.0 ([0704875](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/07048759cf2114d2f71265fa98bfde32537e48c1))
+
 ## [1.2.0-dev.38](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.37...v1.2.0-dev.38) (2026-12-17)
 
 ### 🐛 Bug Fixes

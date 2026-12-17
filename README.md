@@ -70,7 +70,7 @@ Morpheのパッチ選択画面で **TVer: resolution quality picker (7.2.1/7.4.1
 ## 🩹 パッチ一覧
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.0-dev.38](https://github.com/yuubinnkyoku/morphe-tver-patch/releases/tag/v1.2.0-dev.38)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;全10パッチ
+> **[v1.2.0-dev.39](https://github.com/yuubinnkyoku/morphe-tver-patch/releases/tag/v1.2.0-dev.39)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;全10パッチ
 <details open>
 <summary>📦 TVer&nbsp;&nbsp;•&nbsp;&nbsp;10 パッチ</summary>
 <br>
