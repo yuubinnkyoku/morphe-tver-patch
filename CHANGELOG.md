@@ -1,3 +1,13 @@
+## [1.2.0-dev.42](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.41...v1.2.0-dev.42) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* re-push full TVerPipPatch.kt (previous push was truncated in transit) ([180bca0](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/180bca017f314b815788db60f82ad2d621d70553))
+
+### ✨ New Features
+
+* 7.8.0 auto-enter PiP on Home via unified PlayerFragment ([ac5ca87](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/ac5ca87e6e025ddd5b8a8b3b6e060a27783e9c74))
+
 ## [1.2.0-dev.41](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.40...v1.2.0-dev.41) (2026-12-18)
 
 ### ✨ New Features

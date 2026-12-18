@@ -70,7 +70,7 @@ Morpheのパッチ選択画面で **TVer: resolution quality picker (7.2.1/7.4.1
 ## 🩹 パッチ一覧
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.0-dev.41](https://github.com/yuubinnkyoku/morphe-tver-patch/releases/tag/v1.2.0-dev.41)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;全10パッチ
+> **[v1.2.0-dev.42](https://github.com/yuubinnkyoku/morphe-tver-patch/releases/tag/v1.2.0-dev.42)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;全10パッチ
 <details open>
 <summary>📦 TVer&nbsp;&nbsp;•&nbsp;&nbsp;10 パッチ</summary>
 <br>
@@ -82,7 +82,7 @@ Morpheのパッチ選択画面で **TVer: resolution quality picker (7.2.1/7.4.1
 
 | 💊&nbsp;パッチ | 📜&nbsp;説明 | ⚙️&nbsp;オプション |
 |----------|----------------|-----------|
-| [TVer: Android system PiP (7.2.1/7.4.1/7.8.0)](#tver-android-system-pip-7-2-1-7-4-1-7-8-0) | Automatically enter system PiP for replay episodes and live/DVR playback; excludes paused replay episodes and home previews. 7.8.0: manual PiP test button and in-settings Morphe entry. |  |
+| [TVer: Android system PiP (7.2.1/7.4.1/7.8.0)](#tver-android-system-pip-7-2-1-7-4-1-7-8-0) | Automatically enter system PiP for replay episodes and live/DVR playback; excludes paused replay episodes and home previews. 7.8.0: auto-enter via the unified PlayerFragment, manual PiP test button, and in-settings Morphe entry. |  |
 | [TVer: Nico comment overlay prototype (7.2.1/7.4.1)](#tver-nico-comment-overlay-prototype-7-2-1-7-4-1) | Experimental transparent WebView with offline test comments and episode playback synchronization. |  |
 | [TVer: back gesture leaves fullscreen, not the player (7.2.1/7.4.1/7.8.0)](#tver-back-gesture-leaves-fullscreen-not-the-player-7-2-1-7-4-1-7-8-0) | A back gesture while a live or episode player is in fullscreen exits fullscreen and keeps playing, instead of leaving the player and stopping playback. |  |
 | [TVer: keep live playback in background (7.2.1/7.4.1/7.8.0)](#tver-keep-live-playback-in-background-7-2-1-7-4-1-7-8-0) | Live/DVR streams keep playing (audio, and video via PiP) when the app itself is backgrounded, e.g. Home gesture, while in-app navigation and modal sheets pause/release them as in the stock app. |  |
