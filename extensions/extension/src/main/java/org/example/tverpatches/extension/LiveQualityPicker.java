@@ -51,9 +51,9 @@ public final class LiveQualityPicker {
             return false;
         }
         try {
-            final Object sdk = member(liveView, "mPlayBackController");
+            final Object sdk = controllerOf(liveView);
             if (sdk == null) {
-                Log.i(TAG, "open: mPlayBackController is null, falling back to stock sheet");
+                Log.i(TAG, "open: playback controller is null, falling back to stock sheet");
                 // Player not attached yet: keep TVer's stock sheet.
                 return false;
             }
@@ -109,7 +109,7 @@ public final class LiveQualityPicker {
                     return;
                 }
                 try {
-                    Object currentSdk = member(liveView, "mPlayBackController");
+                    Object currentSdk = controllerOf(liveView);
                     if (currentSdk != null) {
                         List<Choice> available = enumerate(currentSdk);
                         if (!available.isEmpty()) {
@@ -302,6 +302,27 @@ public final class LiveQualityPicker {
 
     private static Object member(Object obj, String field) throws Exception {
         return findField(obj.getClass(), field).get(obj);
+    }
+
+    /**
+     * The live view's Streaks playback controller. 7.2.1/7.4.1 name it
+     * mPlayBackController; 7.8.0 renamed the field (u), so fall back to the
+     * field typed STRPlayBackController, which is unique on the view.
+     */
+    private static Object controllerOf(Object liveView) throws Exception {
+        try {
+            return member(liveView, "mPlayBackController");
+        } catch (Exception missing) {
+            for (Class<?> c = liveView.getClass();
+                    c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Field f : c.getDeclaredFields()) {
+                    if (!f.getType().getName().contains("STRPlayBackController")) continue;
+                    f.setAccessible(true);
+                    return f.get(liveView);
+                }
+            }
+            throw missing;
+        }
     }
 
     private static void assign(Object obj, String field, Object value) throws Exception {

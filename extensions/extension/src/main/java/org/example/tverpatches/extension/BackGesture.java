@@ -15,6 +15,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Runtime bridge that turns the back gesture inside TVer's fullscreen
@@ -22,13 +23,18 @@ import java.util.List;
  * "leave the player and stop playback".
  *
  * The patch hooks two funnels:
- *  - androidx.activity.OnBackPressedDispatcher.onBackPressed(), which every
- *    back gesture reaches: both the legacy Activity.onBackPressed() chain
- *    and the API 33+ predictive-back OnBackInvokedCallback bridge of
- *    ComponentActivity forward into it, before any enabled callback
- *    (fragment back stacks, Compose handlers) runs.
+ *  - androidx.activity.OnBackPressedDispatcher.onBackPressed() (7.2.1/7.4.1),
+ *    which every back gesture reaches: both the legacy
+ *    Activity.onBackPressed() chain and the API 33+ predictive-back
+ *    OnBackInvokedCallback bridge of ComponentActivity forward into it,
+ *    before any enabled callback (fragment back stacks, Compose handlers)
+ *    runs. On 7.8.0 the same hook lands on the renamed navigationevent back
+ *    input (Landroidx/navigationevent/j;->a()V), which every dispatcher
+ *    caller forwards into as well.
  *  - PlayerUiState.setVisibility() of the 7.4.1 Compose episode player, to
- *    capture its state holder (7.2.1 has no Compose player).
+ *    capture its state holder (7.2.1 has no Compose player); on 7.8.0 the
+ *    players' screen modes are captured through the ViewModel funnels
+ *    f5.n0(ScreenMode) and s7.R0(ScreenMode, long) instead.
  *
  * When a back gesture arrives while the screen is landscape and a player is
  * showing, the bridge reflectively triggers TVer's own "exit fullscreen"
@@ -53,12 +59,85 @@ public final class BackGesture {
 
     private static volatile WeakReference<Object> lastPlayerUiState = new WeakReference<>(null);
     private static volatile WeakReference<Object> lastVisibilityState = new WeakReference<>(null);
+    private static volatile WeakReference<Object> rememberedActivity = new WeakReference<>(null);
+    private static volatile NotedScreenMode liveScreenMode;
+    private static volatile NotedScreenMode episodeScreenMode;
+    private static final AtomicLong NOTE_SEQ = new AtomicLong();
     private static volatile Class<?> liveControllerClass;
     private static volatile Class<?> vodHostClass;
     private static volatile boolean liveControllerLookupDone;
     private static volatile boolean vodHostLookupDone;
 
     private BackGesture() {}
+
+    /**
+     * A player ViewModel's screen-mode note (TVer 7.8.0). The exit Method is
+     * resolved once at note time from the calling stack frame, so replaying
+     * the mode change never depends on obfuscated names staying stable.
+     */
+    private static final class NotedScreenMode {
+        final WeakReference<Object> viewModel;
+        final WeakReference<Object> mode;
+        final Method exit;
+        final boolean longArg;
+        final long seq;
+
+        NotedScreenMode(Object viewModel, Object mode, Method exit, boolean longArg, long seq) {
+            this.viewModel = new WeakReference<>(viewModel);
+            this.mode = new WeakReference<>(mode);
+            this.exit = exit;
+            this.longArg = longArg;
+            this.seq = seq;
+        }
+
+        boolean isFullScreen() {
+            Object vm = viewModel.get();
+            Object currentMode = mode.get();
+            return vm != null && isFullScreenMode(currentMode);
+        }
+    }
+
+    /**
+     * Patch-injected entry of ComponentActivity.getOnBackPressedDispatcher()
+     * (7.8.0, Landroidx/activity/q;). The dispatcher's own object graph no
+     * longer reaches the Activity within two field hops, so the bridge
+     * records the Activity here instead of walking the dispatcher.
+     */
+    public static void rememberActivity(Object activity) {
+        rememberedActivity = new WeakReference<>(activity);
+    }
+
+    /** Patch-injected entry of the live detail ViewModel's screen-mode funnel (7.8.0). */
+    public static void noteLiveScreenMode(Object viewModel, Object mode) {
+        try {
+            Method exit = resolveCallerMethod(viewModel, mode, false);
+            if (exit == null) {
+                Log.w(TAG, "live note: caller funnel not resolvable, stock");
+                return;
+            }
+            liveScreenMode = new NotedScreenMode(viewModel, mode, exit, false,
+                    NOTE_SEQ.incrementAndGet());
+            Log.i(TAG, "live note: " + exit.getName() + " -> " + String.valueOf(mode));
+        } catch (Throwable error) {
+            Log.w(TAG, "live note failed: " + error);
+        }
+    }
+
+    /** Patch-injected entry of the episode ViewModel's screen-mode funnel (7.8.0). */
+    public static void noteEpisodeScreenMode(Object viewModel, Object mode) {
+        try {
+            Method exit = resolveCallerMethod(viewModel, mode, true);
+            if (exit == null) {
+                Log.w(TAG, "episode note: caller funnel not resolvable, stock");
+                return;
+            }
+            episodeScreenMode = new NotedScreenMode(viewModel, mode, exit, true,
+                    NOTE_SEQ.incrementAndGet());
+            Log.i(TAG, "episode note: " + exit.getName() + " -> " + String.valueOf(mode));
+        } catch (Throwable error) {
+            Log.w(TAG, "episode note failed: " + error);
+        }
+    }
 
     /** Patch-injected entry of PlayerUiState.setVisibility (7.4.1 Compose player). */
     public static void notePlayerUiState(Object uiState, Object visibilityState) {
@@ -77,6 +156,15 @@ public final class BackGesture {
                 return false;
             }
             Activity activity = findActivity(dispatcher);
+            if (activity == null) {
+                // TVer 7.8.0: the navigationevent back input does not hold
+                // the Activity; use the one remembered through
+                // getOnBackPressedDispatcher instead.
+                Object remembered = rememberedActivity.get();
+                if (remembered instanceof Activity) {
+                    activity = (Activity) remembered;
+                }
+            }
             if (activity == null) {
                 return false; // e.g. a dialog's own dispatcher
             }
@@ -107,6 +195,12 @@ public final class BackGesture {
                 return false;
             }
             Log.i(TAG, "back: landscape on " + activity.getClass().getSimpleName());
+            // TVer 7.8.0: the players' ViewModels note their screen mode
+            // through the fullscreen funnels; replay INLINE to leave
+            // fullscreen and consume the gesture.
+            if (tryNotedFullScreenExit()) {
+                return true;
+            }
             View live = findVisibleInstance(decor, liveControllerClass());
             if (live != null) {
                 Log.i(TAG, "back: live controller " + live.getClass().getSimpleName());
@@ -127,6 +221,128 @@ public final class BackGesture {
         } catch (Throwable error) {
             Log.w(TAG, "back bridge failed, stock back: " + error);
             return false;
+        }
+    }
+
+    //
+    // TVer 7.8.0: ViewModel screen-mode notes.
+    //
+
+    /**
+     * Exits the fullscreen player whose ViewModel last noted a FULLSCREEN
+     * mode. Both the live and episode notes are kept because the bridge
+     * cannot see the view tree on 7.8.0 (the player view classes were
+     * renamed); each note is refreshed on every mode change, including the
+     * stock fullscreen button, so stale notes always read INLINE.
+     */
+    private static boolean tryNotedFullScreenExit() {
+        NotedScreenMode live = liveScreenMode;
+        NotedScreenMode episode = episodeScreenMode;
+        boolean liveFull = live != null && live.isFullScreen();
+        boolean episodeFull = episode != null && episode.isFullScreen();
+        if (liveFull && episodeFull) {
+            // Both recorded fullscreen (one note is stale); try the most
+            // recent one first, then the other.
+            if (episode.seq > live.seq) {
+                return exitNotedFullScreen(episode) || exitNotedFullScreen(live);
+            }
+            return exitNotedFullScreen(live) || exitNotedFullScreen(episode);
+        }
+        if (liveFull) {
+            return exitNotedFullScreen(live);
+        }
+        if (episodeFull) {
+            return exitNotedFullScreen(episode);
+        }
+        return false;
+    }
+
+    /** Replays the noted funnel with the INLINE mode; true when consumed. */
+    private static boolean exitNotedFullScreen(NotedScreenMode noted) {
+        try {
+            Object viewModel = noted.viewModel.get();
+            Object mode = noted.mode.get();
+            if (viewModel == null || mode == null || !isFullScreenMode(mode)) {
+                return false;
+            }
+            Object inline = inlineConstant(mode);
+            if (inline == null) {
+                Log.i(TAG, "78: no INLINE constant on " + mode.getClass().getName());
+                return false;
+            }
+            if (noted.longArg) {
+                noted.exit.invoke(viewModel, inline, Long.valueOf(0L));
+            } else {
+                noted.exit.invoke(viewModel, inline);
+            }
+            Log.i(TAG, "78: replayed " + noted.exit.getName()
+                    + "(INLINE), consumed back");
+            return true;
+        } catch (Throwable error) {
+            Log.w(TAG, "78 fullscreen exit failed: " + error);
+            return false;
+        }
+    }
+
+    /**
+     * The TVer method that called the note bridge: the first stack frame
+     * outside this class (skipping frames keeps this correct even if the
+     * VM inlines the static note method). Matched by name against methods
+     * of the ViewModel's class with the expected parameter shape.
+     */
+    private static Method resolveCallerMethod(Object viewModel, Object mode, boolean longArg) {
+        StackTraceElement[] stack = new Throwable().getStackTrace();
+        String callerName = null;
+        for (StackTraceElement frame : stack) {
+            if (BackGesture.class.getName().equals(frame.getClassName())) {
+                continue;
+            }
+            callerName = frame.getMethodName();
+            break;
+        }
+        if (callerName == null) {
+            return null;
+        }
+        Class<?> modeType = mode.getClass();
+        for (Class<?> c = viewModel.getClass();
+                c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (!m.getName().equals(callerName)) continue;
+                Class<?>[] params = m.getParameterTypes();
+                if (params.length != (longArg ? 2 : 1)) continue;
+                if (params[0] != modeType) continue;
+                if (longArg && params[1] != long.class) continue;
+                m.setAccessible(true);
+                return m;
+            }
+        }
+        return null;
+    }
+
+    /** True only for the landscape FULLSCREEN mode (VERTICAL_FULLSCREEN is portrait). */
+    private static boolean isFullScreenMode(Object mode) {
+        try {
+            return mode instanceof Enum && "FULLSCREEN".equals(((Enum<?>) mode).name());
+        } catch (Throwable error) {
+            return false;
+        }
+    }
+
+    /** The INLINE constant of the noted mode's enum (fallback: first constant). */
+    private static Object inlineConstant(Object mode) {
+        try {
+            Object[] constants = mode.getClass().getEnumConstants();
+            if (constants == null || constants.length == 0) {
+                return null;
+            }
+            for (Object constant : constants) {
+                if ("INLINE".equals(((Enum<?>) constant).name())) {
+                    return constant;
+                }
+            }
+            return constants[0];
+        } catch (Throwable error) {
+            return null;
         }
     }
 
