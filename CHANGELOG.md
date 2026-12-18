@@ -1,3 +1,9 @@
+## [1.2.0-dev.41](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.40...v1.2.0-dev.41) (2026-12-18)
+
+### ✨ New Features
+
+* restore manual PiP button and Morphe settings entry on TVer 7.8.0 ([0320758](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/0320758437a84cd11d42db2f5a1612034722d9a4))
+
 ## [1.2.0-dev.40](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.39...v1.2.0-dev.40) (2026-12-18)
 
 ### ✨ New Features

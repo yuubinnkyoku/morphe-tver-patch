@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0-dev.40",
+  "version": "1.2.0-dev.41",
   "patches": [
     {
-      "name": "TVer: Android system PiP (7.2.1/7.4.1)",
-      "description": "Automatically enter system PiP for replay episodes and live/DVR playback; excludes paused replay episodes and home previews.",
+      "name": "TVer: Android system PiP (7.2.1/7.4.1/7.8.0)",
+      "description": "Automatically enter system PiP for replay episodes and live/DVR playback; excludes paused replay episodes and home previews. 7.8.0: manual PiP test button and in-settings Morphe entry.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -25,6 +25,13 @@
             },
             {
               "version": "7.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

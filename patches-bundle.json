@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T07:39:13",
-  "description": "## [1.2.0-dev.40](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.39...v1.2.0-dev.40) (2026-12-18)\n\n### ✨ New Features\n\n* **tver:** port back gesture, ads, live quality picker and VOD 1080p ceiling to 7.8.0 ([dd33f8d](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/dd33f8d53121c4e20c716f097a8b044f2009be31))",
-  "download_url": "https://github.com/yuubinnkyoku/morphe-tver-patch/releases/download/v1.2.0-dev.40/patches-1.2.0-dev.40.mpp",
+  "created_at": "2026-12-18T14:59:00",
+  "description": "## [1.2.0-dev.41](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.40...v1.2.0-dev.41) (2026-12-18)\n\n### ✨ New Features\n\n* restore manual PiP button and Morphe settings entry on TVer 7.8.0 ([0320758](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/0320758437a84cd11d42db2f5a1612034722d9a4))",
+  "download_url": "https://github.com/yuubinnkyoku/morphe-tver-patch/releases/download/v1.2.0-dev.41/patches-1.2.0-dev.41.mpp",
   "signature_download_url": "",
-  "version": "1.2.0-dev.40"
+  "version": "1.2.0-dev.41"
 }
