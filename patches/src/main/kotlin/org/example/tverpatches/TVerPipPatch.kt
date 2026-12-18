@@ -84,26 +84,417 @@ val tverPipManifestPatch = resourcePatch {
  */
 @Suppress("unused")
 val tverPipPatch = bytecodePatch(
-    name = "TVer: Android system PiP (7.2.1/7.4.1)",
-    description = "Automatically enter system PiP for replay episodes and live/DVR playback; excludes paused replay episodes and home previews.",
+    name = "TVer: Android system PiP (7.2.1/7.4.1/7.8.0)",
+    description = "Automatically enter system PiP for replay episodes and live/DVR playback; excludes paused replay episodes and home previews. 7.8.0: manual PiP test button and in-settings Morphe entry.",
     default = true,
 ) {
-    compatibleWith("jp.hamitv.hamiand1"("7.2.1", "7.4.1"))
+    compatibleWith("jp.hamitv.hamiand1"("7.2.1", "7.4.1", "7.8.0"))
     dependsOn(tverPipManifestPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
         // TVer 7.8.0 removed EpisodePlaybackCoordinator and the Hilt_* activity
         // base classes every auto-enter hook below builds on, and renamed the
-        // legacy live controller (LivePlaybackControllerView -> i1). There is
-        // nothing safe to hook yet, so skip cleanly instead of failing; the
-        // manifest patch still opts MainActivity into system PiP, which makes
-        // the manual Recents PiP button work while TVerLiveBackgroundPatch
-        // keeps playback running.
+        // legacy live controller (LivePlaybackLiveData -> i1). Auto-enter stays
+        // disabled there; instead restore the manual PiP test button and the
+        // in-settings "Morphe設定" entry against the 7.8.0 structure.
+        fun addManualPipOverlay78() {
+            val activityType = "Ljp/hamitv/hamiand1/tver/ui/activities/c;"
+            val fmType = "Landroidx/fragment/app/n1;"
+            // Fail fast when any renamed 7.8.0 structure is missing.
+            listOf(
+                fmType,
+                "Landroidx/fragment/app/y1;",
+                "Landroidx/fragment/app/x1;",
+                "Landroidx/fragment/app/i0;",
+                "Landroidx/fragment/app/n0;",
+                "Landroidx/navigation3/runtime/k;",
+                "Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/BaseFragment;",
+                "Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/nav3/s0;",
+                "Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/nav3/p0;",
+                "Ljp/hamitv/hamiand1/tver/core/navigation/SettingKey;",
+            ).forEach { descriptor ->
+                checkNotNull(mutableClassDefByOrNull(descriptor)) {
+                    "7.8.0 structure missing: $descriptor"
+                }
+            }
+            val cls = mutableClassDefBy(classDefBy(activityType))
+            val listener = "Landroid/view/View${'$'}OnClickListener;"
+            val callback = "Landroid/widget/CompoundButton${'$'}OnCheckedChangeListener;"
+            val runnable = "Ljava/lang/Runnable;"
+            check(listener !in cls.interfaces) { "Activity already implements View.OnClickListener" }
+            cls.interfaces.add(listener)
+            check(callback !in cls.interfaces) { "Activity already implements OnCheckedChangeListener" }
+            cls.interfaces.add(callback)
+            check(runnable !in cls.interfaces) { "Activity already implements Runnable" }
+            cls.interfaces.add(runnable)
+
+            fun addMethod(
+                name: String,
+                parameters: List<String>,
+                registerCount: Int,
+                smali: String,
+                returnType: String = "V",
+                access: Int = AccessFlags.PUBLIC.value,
+            ) {
+                check(cls.methods.none { it.name == name && it.parameterTypes.size == parameters.size }) {
+                    "Manual PiP method already exists: $name"
+                }
+                cls.methods.add(
+                    ImmutableMethod(
+                        activityType,
+                        name,
+                        parameters.map { ImmutableMethodParameter(it, null, null) },
+                        returnType,
+                        access,
+                        null,
+                        null,
+                        MutableMethodImplementation(registerCount),
+                    ).toMutable().apply {
+                        addInstructions(0, smali.trimIndent())
+                    }
+                )
+            }
+
+            // 7.8.0: FragmentManager.getFragments() is minified away; walk the
+            // active-records list instead (n1.c -> y1.d() -> x1.c = Fragment).
+            // A resumed BaseFragment exposes its nav3 stack via p0(); the top
+            // entry from s0.q() carries the destination NavKey in field f
+            // (a SettingKey while the settings screen is on top). Recurse
+            // through child fragment managers like the 7.2.1/7.4.1 walk did.
+            addMethod(
+                "morpheFindSettingsNavigation", listOf(fmType), 5,
+                """
+                    if-eqz p0, :not_found
+                    iget-object v0, p0, Landroidx/fragment/app/n1;->c:Landroidx/fragment/app/y1;
+                    if-eqz v0, :not_found
+                    invoke-virtual {v0}, Landroidx/fragment/app/y1;->d()Ljava/util/ArrayList;
+                    move-result-object v0
+                    if-eqz v0, :not_found
+                    invoke-virtual {v0}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
+                    move-result-object v1
+                    :loop
+                    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+                    move-result v2
+                    if-eqz v2, :not_found
+                    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+                    move-result-object v2
+                    instance-of v3, v2, Landroidx/fragment/app/x1;
+                    if-eqz v3, :loop
+                    check-cast v2, Landroidx/fragment/app/x1;
+                    iget-object v2, v2, Landroidx/fragment/app/x1;->c:Landroidx/fragment/app/i0;
+                    if-eqz v2, :loop
+                    invoke-virtual {v2}, Landroidx/fragment/app/i0;->isResumed()Z
+                    move-result v3
+                    if-eqz v3, :loop
+                    instance-of v3, v2, Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/BaseFragment;
+                    if-eqz v3, :children
+                    move-object v3, v2
+                    check-cast v3, Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/BaseFragment;
+                    invoke-virtual {v3}, Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/BaseFragment;->p0()Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/nav3/s0;
+                    move-result-object v3
+                    if-eqz v3, :children
+                    invoke-virtual {v3}, Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/nav3/s0;->q()Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/nav3/p0;
+                    move-result-object v3
+                    if-eqz v3, :children
+                    iget-object v3, v3, Ljp/hamitv/hamiand1/tver/core/common/ui/fragment/container/nav3/p0;->f:Landroidx/navigation3/runtime/k;
+                    if-eqz v3, :children
+                    instance-of v3, v3, Ljp/hamitv/hamiand1/tver/core/navigation/SettingKey;
+                    if-eqz v3, :children
+                    goto :found
+                    :children
+                    invoke-virtual {v2}, Landroidx/fragment/app/i0;->getChildFragmentManager()Landroidx/fragment/app/n1;
+                    move-result-object v3
+                    invoke-static {v3}, $activityType->morpheFindSettingsNavigation(Landroidx/fragment/app/n1;)Z
+                    move-result v3
+                    if-nez v3, :found
+                    goto :loop
+                    :found
+                    const/4 v0, 0x1
+                    return v0
+                    :not_found
+                    const/4 v0, 0x0
+                    return v0
+                """,
+                returnType = "Z",
+                access = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            )
+
+            addMethod("morpheIsSettingsTop", emptyList(), 2, """
+                invoke-virtual {p0}, Landroidx/fragment/app/n0;->getSupportFragmentManager()Landroidx/fragment/app/n1;
+                move-result-object v0
+                invoke-static {v0}, $activityType->morpheFindSettingsNavigation(Landroidx/fragment/app/n1;)Z
+                move-result v0
+                return v0
+            """, returnType = "Z")
+
+            // In-page entry shown only while the SettingKey destination is active.
+            addMethod("morpheSetSettingsEntryVisible", listOf("Z"), 12, """
+                const v0, 0x1020002
+                invoke-virtual {p0, v0}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+                move-result-object v0
+                if-eqz v0, :done
+                const-string v1, "morphe.tver.settings.entry"
+                invoke-virtual {v0, v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+                move-result-object v2
+                if-nez v2, :found
+                if-eqz p1, :done
+                new-instance v2, Landroid/widget/Button;
+                invoke-direct {v2, p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+                const-string v3, "Morphe設定  ›"
+                invoke-virtual {v2, v3}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+                invoke-virtual {v2, v1}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
+                invoke-virtual {v2, p0}, Landroid/view/View;->setOnClickListener(Landroid/view/View${'$'}OnClickListener;)V
+                new-instance v4, Landroid/widget/FrameLayout${'$'}LayoutParams;
+                const/4 v5, -0x1
+                const/4 v6, -0x2
+                const/16 v7, 0x50
+                invoke-direct {v4, v5, v6, v7}, Landroid/widget/FrameLayout${'$'}LayoutParams;-><init>(III)V
+                const/16 v5, 0x18
+                const/16 v6, 0x50
+                invoke-virtual {v4, v5, v5, v5, v6}, Landroid/view/ViewGroup${'$'}MarginLayoutParams;->setMargins(IIII)V
+                check-cast v0, Landroid/view/ViewGroup;
+                invoke-virtual {v0, v2, v4}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
+                :found
+                if-eqz p1, :hide
+                const/4 v3, 0x0
+                goto :set_visibility
+                :hide
+                const/16 v3, 0x8
+                :set_visibility
+                invoke-virtual {v2, v3}, Landroid/view/View;->setVisibility(I)V
+                :done
+                return-void
+            """)
+
+            // 7.8.0 has no startup-speed toggles to expose; keep only the
+            // PiP test button switch.
+            addMethod("morpheShowSettingsDialog", emptyList(), 9, """
+                new-instance v0, Landroid/widget/Switch;
+                invoke-direct {v0, p0}, Landroid/widget/Switch;-><init>(Landroid/content/Context;)V
+                const-string v1, "PiP TESTボタンを表示"
+                invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+                const/16 v1, 0x28
+                invoke-virtual {v0, v1, v1, v1, v1}, Landroid/view/View;->setPadding(IIII)V
+                const-string v1, "morphe.tver.settings"
+                const/4 v2, 0x0
+                invoke-virtual {p0, v1, v2}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+                move-result-object v1
+                const-string v2, "pip_test_visible"
+                const/4 v3, 0x1
+                invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+                move-result v3
+                invoke-virtual {v0, v3}, Landroid/widget/CompoundButton;->setChecked(Z)V
+                invoke-virtual {v0, p0}, Landroid/widget/CompoundButton;->setOnCheckedChangeListener(Landroid/widget/CompoundButton${'$'}OnCheckedChangeListener;)V
+                new-instance v7, Landroid/widget/LinearLayout;
+                invoke-direct {v7, p0}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
+                const/4 v6, 0x1
+                invoke-virtual {v7, v6}, Landroid/widget/LinearLayout;->setOrientation(I)V
+                invoke-virtual {v7, v0}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+                new-instance v4, Landroid/app/AlertDialog${'$'}Builder;
+                invoke-direct {v4, p0}, Landroid/app/AlertDialog${'$'}Builder;-><init>(Landroid/content/Context;)V
+                const-string v5, "Morphe設定"
+                invoke-virtual {v4, v5}, Landroid/app/AlertDialog${'$'}Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/app/AlertDialog${'$'}Builder;
+                invoke-virtual {v4, v7}, Landroid/app/AlertDialog${'$'}Builder;->setView(Landroid/view/View;)Landroid/app/AlertDialog${'$'}Builder;
+                const-string v5, "閉じる"
+                const/4 v6, 0x0
+                invoke-virtual {v4, v5, v6}, Landroid/app/AlertDialog${'$'}Builder;->setPositiveButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface${'$'}OnClickListener;)Landroid/app/AlertDialog${'$'}Builder;
+                invoke-virtual {v4}, Landroid/app/AlertDialog${'$'}Builder;->show()Landroid/app/AlertDialog;
+                return-void
+            """)
+
+            addMethod("onClick", listOf("Landroid/view/View;"), 6, """
+                invoke-virtual {p1}, Landroid/view/View;->getTag()Ljava/lang/Object;
+                move-result-object v0
+                const-string v1, "morphe.tver.settings.entry"
+                invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :pip_test
+                invoke-virtual {p0}, $activityType->morpheShowSettingsDialog()V
+                return-void
+                :pip_test
+                const-string v0, "TVerPipDebug"
+                const-string v1, "BUTTON_CLICK: requesting system PiP"
+                invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                new-instance v2, Landroid/app/PictureInPictureParams${'$'}Builder;
+                invoke-direct {v2}, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
+                invoke-virtual {v2}, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
+                move-result-object v2
+                invoke-virtual {p0, v2}, Landroid/app/Activity;->enterPictureInPictureMode(Landroid/app/PictureInPictureParams;)Z
+                move-result v2
+                const-string v1, "BUTTON_RESULT: enterPictureInPictureMode returned "
+                invoke-static {v2}, Ljava/lang/String;->valueOf(Z)Ljava/lang/String;
+                move-result-object v2
+                invoke-virtual {v1, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v1
+                invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                return-void
+            """)
+
+            addMethod("onCheckedChanged", listOf("Landroid/widget/CompoundButton;", "Z"), 6, """
+                const-string v0, "morphe.tver.settings"
+                const/4 v1, 0x0
+                invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+                move-result-object v0
+                invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
+                move-result-object v0
+                const-string v1, "pip_test_visible"
+                invoke-interface {v0, v1, p2}, Landroid/content/SharedPreferences${'$'}Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences${'$'}Editor;
+                move-result-object v0
+                invoke-interface {v0}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
+                const/4 v0, 0x1
+                invoke-virtual {p0, v0}, $activityType->morpheSetPipDebugVisible(Z)V
+                return-void
+            """)
+
+            addMethod("morpheSetPipDebugVisible", listOf("Z"), 12, """
+                const-string v8, "morphe.tver.settings"
+                const/4 v9, 0x0
+                invoke-virtual {p0, v8, v9}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+                move-result-object v8
+                const-string v9, "pip_test_visible"
+                const/4 v3, 0x1
+                invoke-interface {v8, v9, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+                move-result v3
+                if-nez v3, :enabled
+                const/4 p1, 0x0
+                :enabled
+                const v0, 0x1020002
+                invoke-virtual {p0, v0}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+                move-result-object v0
+                if-eqz v0, :debug_end
+                const-string v1, "morphe.tver.pip.debug.button"
+                invoke-virtual {v0, v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+                move-result-object v2
+                if-nez v2, :debug_existing
+                if-eqz p1, :debug_end
+                new-instance v2, Landroid/widget/Button;
+                invoke-direct {v2, p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+                const-string v3, "PiP TEST"
+                invoke-virtual {v2, v3}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+                invoke-virtual {v2, v1}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
+                invoke-virtual {v2, p0}, Landroid/view/View;->setOnClickListener(Landroid/view/View${'$'}OnClickListener;)V
+                new-instance v4, Landroid/widget/FrameLayout${'$'}LayoutParams;
+                const/16 v5, -0x2
+                const/16 v6, 0x35
+                invoke-direct {v4, v5, v5, v6}, Landroid/widget/FrameLayout${'$'}LayoutParams;-><init>(III)V
+                const/16 v6, 0x10
+                const/16 v7, 0x48
+                invoke-virtual {v4, v6, v7, v6, v6}, Landroid/view/ViewGroup${'$'}MarginLayoutParams;->setMargins(IIII)V
+                check-cast v0, Landroid/view/ViewGroup;
+                invoke-virtual {v0, v2, v4}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
+                const-string v3, "TVerPipDebug"
+                const-string v4, "BUTTON_CREATED: visible overlay added"
+                invoke-static {v3, v4}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                :debug_existing
+                if-eqz p1, :debug_hide
+                const/4 v3, 0x0
+                goto :debug_vis
+                :debug_hide
+                const/16 v3, 0x8
+                :debug_vis
+                invoke-virtual {v2, v3}, Landroid/view/View;->setVisibility(I)V
+                :debug_end
+                return-void
+            """)
+
+            // Poll only for the settings entry; 7.8.0 has no auto-enter path.
+            addMethod("run", emptyList(), 7, """
+                invoke-virtual {p0}, Landroid/app/Activity;->hasWindowFocus()Z
+                move-result v0
+                if-eqz v0, :done
+                invoke-virtual {p0}, $activityType->morpheIsSettingsTop()Z
+                move-result v0
+                invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+                move-result-object v1
+                if-eqz v1, :show_settings_entry
+                const-string v2, "morphe.settings.route.enabled"
+                const/4 v3, 0x0
+                invoke-virtual {v1, v2, v3}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
+                move-result v3
+                if-eq v0, v3, :settings_checked
+                invoke-virtual {v1, v2, v0}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+                :show_settings_entry
+                invoke-virtual {p0, v0}, $activityType->morpheSetSettingsEntryVisible(Z)V
+                :settings_checked
+                invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+                move-result-object v3
+                if-eqz v3, :done
+                invoke-virtual {v3}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+                move-result-object v3
+                if-eqz v3, :done
+                const-wide/16 v4, 0x64
+                invoke-virtual {v3, p0, v4, v5}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+                :done
+                return-void
+            """)
+
+            addMethod("morphePipWindowFocusChanged", listOf("Z"), 3, """
+                invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+                move-result-object v0
+                if-eqz v0, :done
+                invoke-virtual {v0}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+                move-result-object v0
+                if-eqz v0, :done
+                invoke-virtual {v0, p0}, Landroid/view/View;->removeCallbacks(Ljava/lang/Runnable;)Z
+                if-eqz p1, :done
+                invoke-virtual {v0, p0}, Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+                :done
+                return-void
+            """)
+
+            // 7.8.0 MainActivity does not override these; synthesize them so
+            // the poller starts on focus gains and PiP transitions are logged.
+            addMethod("onWindowFocusChanged", listOf("Z"), 3, """
+                invoke-super {p0, p1}, Landroid/app/Activity;->onWindowFocusChanged(Z)V
+                invoke-virtual {p0, p1}, $activityType->morphePipWindowFocusChanged(Z)V
+                return-void
+            """)
+
+            addMethod(
+                "onPictureInPictureModeChanged",
+                listOf("Z", "Landroid/content/res/Configuration;"),
+                6,
+                """
+                    invoke-super {p0, p1, p2}, Landroid/app/Activity;->onPictureInPictureModeChanged(ZLandroid/content/res/Configuration;)V
+                    const-string v0, "TVerPipDebug"
+                    const-string v1, "PIP_MODE_CHANGED: "
+                    invoke-static {p1}, Ljava/lang/String;->valueOf(Z)Ljava/lang/String;
+                    move-result-object v2
+                    invoke-virtual {v1, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v1
+                    invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                    return-void
+                """,
+            )
+
+            // 7.8.0 attaches the Compose content in onStart via addContentView,
+            // so the overlay must be (re)asserted there; hooking onCreate would
+            // leave the button underneath the full-screen ComposeView.
+            val onStart = cls.methods.single {
+                it.name == "onStart" && it.parameterTypes.isEmpty()
+            }
+            val startReturns = requireNotNull(onStart.implementation).instructions
+                .mapIndexedNotNull { i, instruction ->
+                    i.takeIf { instruction.opcode == Opcode.RETURN_VOID }
+                }
+            check(startReturns.isNotEmpty()) { "Could not instrument Activity.onStart" }
+            startReturns.asReversed().forEach { at ->
+                onStart.addInstructions(
+                    at,
+                    """
+                        const/4 v0, 0x1
+                        invoke-virtual {p0, v0}, $activityType->morpheSetPipDebugVisible(Z)V
+                    """.trimIndent(),
+                )
+            }
+        }
+
         if (mutableClassDefByOrNull(
                 "Ljp/hamitv/hamiand1/feature/episode/playback/EpisodePlaybackCoordinator;"
             ) == null
         ) {
+            addManualPipOverlay78()
             return@execute
         }
 
