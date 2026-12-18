@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0-dev.39",
+  "version": "1.2.0-dev.40",
   "patches": [
     {
       "name": "TVer: Android system PiP (7.2.1/7.4.1)",
@@ -69,7 +69,7 @@
       "options": []
     },
     {
-      "name": "TVer: back gesture leaves fullscreen, not the player (7.2.1/7.4.1)",
+      "name": "TVer: back gesture leaves fullscreen, not the player (7.2.1/7.4.1/7.8.0)",
       "description": "A back gesture while a live or episode player is in fullscreen exits fullscreen and keeps playing, instead of leaving the player and stopping playback.",
       "default": true,
       "category": null,
@@ -91,6 +91,13 @@
             },
             {
               "version": "7.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -182,7 +189,7 @@
       "options": []
     },
     {
-      "name": "TVer: live resolution quality picker (7.2.1/7.4.1)",
+      "name": "TVer: live resolution quality picker (7.2.1/7.4.1/7.8.0)",
       "description": "Choose live/DVR video resolutions from the actual rendition list (Auto, 1080p, 720p, etc.) instead of the fixed 4-choice quality sheet.",
       "default": true,
       "category": null,
@@ -204,6 +211,13 @@
             },
             {
               "version": "7.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -255,8 +269,8 @@
       "options": []
     },
     {
-      "name": "TVer: resolution quality picker (7.2.1/7.4.1)",
-      "description": "Choose available video resolutions from a list (Auto, 1080p, 720p, etc.) and allow 1080p on phones for regular VOD.",
+      "name": "TVer: resolution quality picker (7.2.1/7.4.1) + 1080p phone ceiling (7.2.1-7.8.0)",
+      "description": "Choose available video resolutions from a list (Auto, 1080p, 720p, etc.) where supported, and allow 1080p on phones for regular VOD.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -277,6 +291,13 @@
             },
             {
               "version": "7.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -321,7 +342,7 @@
       "options": []
     },
     {
-      "name": "TVer: suppress player ads (7.2.1/7.4.1)",
+      "name": "TVer: suppress player ads (7.2.1/7.4.1/7.8.0)",
       "description": "Experimentally suppress selected player ad requests and hooks; full ad blocking is not guaranteed.",
       "default": true,
       "category": null,
@@ -343,6 +364,13 @@
             },
             {
               "version": "7.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

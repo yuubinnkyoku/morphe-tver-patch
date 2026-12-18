@@ -1,3 +1,9 @@
+## [1.2.0-dev.40](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.39...v1.2.0-dev.40) (2026-12-18)
+
+### ✨ New Features
+
+* **tver:** port back gesture, ads, live quality picker and VOD 1080p ceiling to 7.8.0 ([dd33f8d](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/dd33f8d53121c4e20c716f097a8b044f2009be31))
+
 ## [1.2.0-dev.39](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.38...v1.2.0-dev.39) (2026-12-17)
 
 ### 🐛 Bug Fixes
