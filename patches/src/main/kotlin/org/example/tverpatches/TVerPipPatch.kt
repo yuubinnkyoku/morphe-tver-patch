@@ -293,6 +293,22 @@ val tverPipPatch = bytecodePatch(
                 const/4 v6, 0x1
                 invoke-virtual {v7, v6}, Landroid/widget/LinearLayout;->setOrientation(I)V
                 invoke-virtual {v7, v0}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+                new-instance v0, Landroid/widget/Button;
+                invoke-direct {v0, p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+                const-string v1, "PiP診断（現在の状態を記録）"
+                invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+                const-string v1, "morphe.tver.diag"
+                invoke-virtual {v0, v1}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
+                invoke-virtual {v0, p0}, Landroid/view/View;->setOnClickListener(Landroid/view/View${'$'}OnClickListener;)V
+                invoke-virtual {v7, v0}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+                new-instance v0, Landroid/widget/Button;
+                invoke-direct {v0, p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+                const-string v1, "ログをコピー"
+                invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+                const-string v1, "morphe.tver.logcopy"
+                invoke-virtual {v0, v1}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
+                invoke-virtual {v0, p0}, Landroid/view/View;->setOnClickListener(Landroid/view/View${'$'}OnClickListener;)V
+                invoke-virtual {v7, v0}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
                 new-instance v4, Landroid/app/AlertDialog${'$'}Builder;
                 invoke-direct {v4, p0}, Landroid/app/AlertDialog${'$'}Builder;-><init>(Landroid/content/Context;)V
                 const-string v5, "Morphe設定"
@@ -308,6 +324,20 @@ val tverPipPatch = bytecodePatch(
             addMethod("onClick", listOf("Landroid/view/View;"), 6, """
                 invoke-virtual {p1}, Landroid/view/View;->getTag()Ljava/lang/Object;
                 move-result-object v0
+                const-string v1, "morphe.tver.diag"
+                invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v2
+                if-eqz v2, :diag_no
+                invoke-static {p0}, Lorg/example/tverpatches/extension/AutoPip;->diagnose(Landroid/app/Activity;)V
+                return-void
+                :diag_no
+                const-string v1, "morphe.tver.logcopy"
+                invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v2
+                if-eqz v2, :entry_check
+                invoke-static {p0}, Lorg/example/tverpatches/extension/MorpheLog;->copyToClipboard(Landroid/app/Activity;)V
+                return-void
+                :entry_check
                 const-string v1, "morphe.tver.settings.entry"
                 invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
                 move-result v0
@@ -315,9 +345,11 @@ val tverPipPatch = bytecodePatch(
                 invoke-virtual {p0}, $activityType->morpheShowSettingsDialog()V
                 return-void
                 :pip_test
+                invoke-static {p0}, Lorg/example/tverpatches/extension/AutoPip;->diagnose(Landroid/app/Activity;)V
                 const-string v0, "TVerPipDebug"
                 const-string v1, "BUTTON_CLICK: requesting system PiP"
                 invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                invoke-static {p0, v1}, Lorg/example/tverpatches/extension/MorpheLog;->event(Landroid/content/Context;Ljava/lang/String;)V
                 new-instance v2, Landroid/app/PictureInPictureParams${'$'}Builder;
                 invoke-direct {v2}, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
                 invoke-virtual {v2}, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
@@ -330,6 +362,7 @@ val tverPipPatch = bytecodePatch(
                 invoke-virtual {v1, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v1
                 invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                invoke-static {p0, v1}, Lorg/example/tverpatches/extension/MorpheLog;->event(Landroid/content/Context;Ljava/lang/String;)V
                 return-void
             """)
 
@@ -449,6 +482,10 @@ val tverPipPatch = bytecodePatch(
             // the poller starts on focus gains and PiP transitions are logged.
             addMethod("onWindowFocusChanged", listOf("Z"), 3, """
                 invoke-super {p0, p1}, Landroid/app/Activity;->onWindowFocusChanged(Z)V
+                if-eqz p1, :focus_skip_log
+                const-string v0, "FOREGROUND"
+                invoke-static {p0, v0}, Lorg/example/tverpatches/extension/MorpheLog;->event(Landroid/content/Context;Ljava/lang/String;)V
+                :focus_skip_log
                 invoke-virtual {p0, p1}, $activityType->morphePipWindowFocusChanged(Z)V
                 return-void
             """)
@@ -466,6 +503,7 @@ val tverPipPatch = bytecodePatch(
                     invoke-virtual {v1, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v1
                     invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                    invoke-static {p0, v1}, Lorg/example/tverpatches/extension/MorpheLog;->event(Landroid/content/Context;Ljava/lang/String;)V
                     return-void
                 """,
             )
@@ -482,6 +520,8 @@ val tverPipPatch = bytecodePatch(
                 2,
                 """
                     invoke-super {p0}, Landroid/app/Activity;->onUserLeaveHint()V
+                    const-string v0, "ON_USER_LEAVE_HINT"
+                    invoke-static {p0, v0}, Lorg/example/tverpatches/extension/MorpheLog;->event(Landroid/content/Context;Ljava/lang/String;)V
                     invoke-static {p0}, Lorg/example/tverpatches/extension/AutoPip;->enterIfPlaying(Landroid/app/Activity;)V
                     return-void
                 """,

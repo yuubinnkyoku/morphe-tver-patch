@@ -2,8 +2,9 @@ package org.example.tverpatches.extension;
 
 import android.app.Activity;
 import android.app.PictureInPictureParams;
+import android.content.Context;
 import android.os.Build;
-import android.util.Log;
+import android.widget.Toast;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -19,16 +20,19 @@ import java.util.List;
  *
  * 7.8.0 minified FragmentManager.getFragments() away, so fragments are
  * enumerated through the active-records chain the patch's settings walk
- * uses: FragmentManager n1.c (records) -> y1.d() (ArrayList) ->
+ * uses: FragmentManager n1.c (FragmentStore y1) -> y1.d() (ArrayList) ->
  * androidx.fragment.app.x1.c (Fragment). Child fragment managers are
  * visited recursively via Fragment.getChildFragmentManager(), which kept
  * its name.
+ *
+ * All diagnostics go to MorpheLog (logcat + in-app copyable file) so
+ * failures can be triaged on-device without adb: diagnose() dumps every
+ * fragment it visits.
  *
  * Uses reflection deliberately: the extension is compiled independently
  * from the proprietary TVer APK, while the patch injects it into that APK.
  */
 public final class AutoPip {
-    private static final String TAG = "TVerPipDebug";
     private static final String X1_CLASS = "androidx.fragment.app.x1";
     private static final String PLAYER_FRAGMENT_CLASS =
             "jp.play.tverplayer.ui.player.PlayerFragment";
@@ -43,14 +47,15 @@ public final class AutoPip {
                 return;
             }
             if (Build.VERSION.SDK_INT < 26) {
+                MorpheLog.event(activity, "AUTO_ENTER78: skipped, SDK<26");
                 return;
             }
             if (activity.isInPictureInPictureMode()) {
-                Log.i(TAG, "AUTO_ENTER78: already in PiP");
+                MorpheLog.event(activity, "AUTO_ENTER78: already in PiP");
                 return;
             }
             boolean playing = isPlayerActive(activity);
-            Log.i(TAG, "AUTO_ENTER78: playing=" + playing
+            MorpheLog.event(activity, "AUTO_ENTER78: playing=" + playing
                     + " activity=" + activity.getClass().getSimpleName());
             if (!playing) {
                 return;
@@ -58,44 +63,85 @@ public final class AutoPip {
             PictureInPictureParams params =
                     new PictureInPictureParams.Builder().build();
             boolean entered = activity.enterPictureInPictureMode(params);
-            Log.i(TAG, "AUTO_ENTER78: result=" + entered);
+            MorpheLog.event(activity, "AUTO_ENTER78: result=" + entered);
         } catch (Throwable error) {
-            Log.w(TAG, "AUTO_ENTER78: failed: " + error);
+            MorpheLog.event(activity, "AUTO_ENTER78: failed: " + error);
+        }
+    }
+
+    /**
+     * Manual diagnosis from the Morphe settings dialog or the PiP TEST
+     * button: run the same walk with verbose logging, show a toast, and
+     * never enter PiP. The log lines let us see exactly which fragments
+     * the walk reaches and what PlayerViewModel.l() reports.
+     */
+    public static void diagnose(Activity activity) {
+        try {
+            if (activity == null) {
+                return;
+            }
+            MorpheLog.event(activity, "DIAG: start walk");
+            boolean playing = isPlayerActive(activity);
+            MorpheLog.event(activity, "DIAG: done, playing=" + playing);
+            Toast.makeText(activity,
+                    "PiP診断: playing=" + playing + "\n(ログをコピーして貼り付けください)",
+                    Toast.LENGTH_LONG).show();
+        } catch (Throwable error) {
+            MorpheLog.event(activity, "DIAG: failed: " + error);
+            try {
+                Toast.makeText(activity, "PiP診断失敗: " + error, Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) {
+            }
         }
     }
 
     private static boolean isPlayerActive(Activity activity) {
         Object fm = invoke(activity, "getSupportFragmentManager");
-        return fm != null && findPlayingFragment(fm, 0);
+        if (fm == null) {
+            MorpheLog.event(activity, "DIAG: getSupportFragmentManager=null");
+            return false;
+        }
+        return findPlayingFragment(activity, fm, 0);
     }
 
-    private static boolean findPlayingFragment(Object fm, int depth) {
+    private static boolean findPlayingFragment(Context context, Object fm, int depth) {
         if (fm == null || depth > MAX_WALK_DEPTH) {
             return false;
         }
         Class<?> entryClass = classFor(X1_CLASS);
         if (entryClass == null) {
-            Log.w(TAG, "AUTO_ENTER78: androidx.fragment.app.x1 not found");
+            MorpheLog.event(context, "DIAG: androidx.fragment.app.x1 not found");
             return false;
         }
         Object records = field(fm, "c");
-        Object entries = records == null ? null : invoke(records, "d");
-        if (!(entries instanceof List)) {
+        if (records == null) {
+            MorpheLog.event(context, "DIAG: FragmentStore(n1.c)=null at depth " + depth);
             return false;
         }
-        for (Object entry : (List<?>) entries) {
+        Object entries = invoke(records, "d");
+        if (!(entries instanceof List)) {
+            MorpheLog.event(context, "DIAG: y1.d() not a List: "
+                    + (entries == null ? "null" : entries.getClass().getName()));
+            return false;
+        }
+        List<?> list = (List<?>) entries;
+        MorpheLog.event(context, "DIAG: depth=" + depth + " records=" + list.size());
+        for (Object entry : list) {
             if (entry == null || !entryClass.isInstance(entry)) {
+                MorpheLog.event(context, "DIAG: entry skipped: "
+                        + (entry == null ? "null" : entry.getClass().getName()));
                 continue;
             }
             Object fragment = field(entry, "c");
             if (fragment == null) {
+                MorpheLog.event(context, "DIAG: x1.c fragment=null");
                 continue;
             }
-            if (isPlayerFragmentPlaying(fragment)) {
+            if (isPlayerFragmentPlaying(context, fragment)) {
                 return true;
             }
             Object childFm = invoke(fragment, "getChildFragmentManager");
-            if (findPlayingFragment(childFm, depth + 1)) {
+            if (findPlayingFragment(context, childFm, depth + 1)) {
                 return true;
             }
         }
@@ -107,26 +153,37 @@ public final class AutoPip {
      * fragment and its PlayerViewModel reports active playback:
      * PlayerFragment.o0() -> PlayerViewModel.l() == k-flow && player.isPlaying().
      */
-    private static boolean isPlayerFragmentPlaying(Object fragment) {
+    private static boolean isPlayerFragmentPlaying(Context context, Object fragment) {
         Class<?> playerClass = classFor(PLAYER_FRAGMENT_CLASS);
-        if (playerClass == null || !playerClass.isInstance(fragment)) {
+        if (playerClass == null) {
+            return false;
+        }
+        String cls = fragment.getClass().getName();
+        boolean resumed = booleanResult(invoke(fragment, "isResumed"));
+        boolean isPlayer = playerClass.isInstance(fragment);
+        MorpheLog.event(context, "DIAG: frag=" + cls + " resumed=" + resumed
+                + " player=" + isPlayer);
+        if (!isPlayer) {
             return false;
         }
         Object viewModel = invoke(fragment, "o0");
         if (viewModel == null) {
-            Log.i(TAG, "AUTO_ENTER78: playerFragment found, viewModel=null");
+            MorpheLog.event(context, "DIAG: PlayerFragment found, o0()=null");
             return false;
         }
         Object playing = invoke(viewModel, "l");
-        Log.i(TAG, "AUTO_ENTER78: playerFragment l()=" + playing);
+        MorpheLog.event(context, "DIAG: PlayerFragment l()=" + playing);
         return Boolean.TRUE.equals(playing);
+    }
+
+    private static boolean booleanResult(Object value) {
+        return Boolean.TRUE.equals(value);
     }
 
     private static Class<?> classFor(String name) {
         try {
             return Class.forName(name);
         } catch (Throwable error) {
-            Log.w(TAG, "AUTO_ENTER78: class missing: " + name);
             return null;
         }
     }
@@ -141,12 +198,11 @@ public final class AutoPip {
             } catch (NoSuchMethodException notHere) {
                 c = c.getSuperclass();
             } catch (Exception error) {
-                Log.w(TAG, "AUTO_ENTER78: invoke " + methodName + " failed: " + error);
+                MorpheLog.event(null, "DIAG: invoke " + methodName + " on "
+                        + target.getClass().getSimpleName() + " failed: " + error);
                 return null;
             }
         }
-        Log.w(TAG, "AUTO_ENTER78: method not found: " + methodName
-                + " on " + target.getClass().getName());
         return null;
     }
 
@@ -160,7 +216,8 @@ public final class AutoPip {
             } catch (NoSuchFieldException notHere) {
                 c = c.getSuperclass();
             } catch (Exception error) {
-                Log.w(TAG, "AUTO_ENTER78: field " + fieldName + " failed: " + error);
+                MorpheLog.event(null, "DIAG: field " + fieldName + " on "
+                        + target.getClass().getSimpleName() + " failed: " + error);
                 return null;
             }
         }
