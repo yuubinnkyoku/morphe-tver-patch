@@ -1,3 +1,9 @@
+## [1.2.0-dev.43](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.42...v1.2.0-dev.43) (2026-12-25)
+
+### ✨ New Features
+
+* add in-app PiP diagnostics log with clipboard copy for 7.8.0 ([8d2f326](https://github.com/yuubinnkyoku/morphe-tver-patch/commit/8d2f326b46d59d8cc96a27003166cdf4ecf21799))
+
 ## [1.2.0-dev.42](https://github.com/yuubinnkyoku/morphe-tver-patch/compare/v1.2.0-dev.41...v1.2.0-dev.42) (2026-12-18)
 
 ### 🐛 Bug Fixes
